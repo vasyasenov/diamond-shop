@@ -1,0 +1,20 @@
+import { CARATS, SHAPES, METALS, box, label, num, scale, CARD } from './stones.js';
+const KEY = 'px-per-mm', first = () => { const v = +localStorage.getItem(KEY); return v > 2 && v < 13 ? v : innerWidth < 700 ? 5.8 : 3.78; };
+const tone = (m) => (m[0] === 'y' ? ['#f0d48a', '#b98a2c'] : m[0] === 'r' ? ['#f0bfa4', '#b8735a'] : ['#eef2f5', '#8e9aa5']);
+export function stage(el, opt, onchange) {
+  const st = { shape: 'round', ct: 1, metal: 'site', finger: 17, ...opt }; let k = first();
+  const cts = opt.max ? CARATS.filter((c) => c <= opt.max) : CARATS;
+  el.innerHTML = `<div class="view"><svg class="hand" role="img"></svg><i class="stone"></i></div><p class="dim" aria-live="polite"></p><label class="ct"><span>Вес <b></b></span><input type="range" min="0" max="${cts.length - 1}" step="1"></label><div class="shapes" role="group" aria-label="Огранка">${Object.entries(SHAPES).map(([s, v]) => `<button type="button" data-s="${s}" title="${v.name}" aria-label="${v.name}"><img src="img/${s}.webp" alt="" class="c-${s}"></button>`).join('')}</div><details><summary>Проверить масштаб экрана</summary><p>Приложите к экрану банковскую карту короткой стороной и двигайте ползунок, пока ширина не совпадёт.</p><div class="card"></div><input type="range" class="cal" min="150" max="${Math.min(620, innerWidth - 48)}" aria-label="Ширина карты на экране"></details>`;
+  const q = (s) => el.querySelector(s), svg = q('.hand'), r = q('.ct input');
+  function draw() {
+    const W = el.clientWidth / k, H = opt.tall ?? 62, b = box(st.shape, st.ct), f = st.finger, x = (W - f) / 2, cy = H * 0.52, [hi, lo] = tone(st.metal), rx = x - 0.9, rw = f + 1.8;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H * k + 'px'; svg.setAttribute('aria-label', `Кольцо на пальце, камень ${label(st.shape, st.ct)}`);
+    svg.innerHTML = `<defs><linearGradient id="sk"><stop offset="0" stop-color="#c99a80"/><stop offset=".22" stop-color="#e8c0a6"/><stop offset=".6" stop-color="#f0cdb6"/><stop offset="1" stop-color="#c08f75"/></linearGradient><linearGradient id="mt"><stop offset="0" stop-color="${lo}"/><stop offset=".3" stop-color="${hi}"/><stop offset=".7" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></linearGradient></defs><path d="M${x + 0.6} ${H + 2}C${x - 0.5} ${H * 0.75} ${x + 0.9} ${H * 0.5} ${x + 0.9} ${H * 0.3}C${x + 0.9} 6 ${x + f * 0.22} 2.5 ${x + f / 2} 2.5S${x + f - 0.9} 6 ${x + f - 0.9} ${H * 0.3}C${x + f - 0.9} ${H * 0.5} ${x + f + 0.5} ${H * 0.75} ${x + f - 0.6} ${H + 2}Z" fill="url(#sk)"/><path d="M${x + f * 0.24} 13C${x + f * 0.22} 6.5 ${x + f * 0.34} 4 ${x + f / 2} 4S${x + f * 0.78} 6.5 ${x + f * 0.76} 13C${x + f * 0.74} 17 ${x + f * 0.26} 17 ${x + f * 0.24} 13Z" fill="#f7dfd3" stroke="#d3a58d" stroke-width=".25"/><path d="M${rx} ${cy - 1.1}Q${W / 2} ${cy + 1.6} ${rx + rw} ${cy - 1.1}V${cy + 0.9}Q${W / 2} ${cy + 3.6} ${rx} ${cy + 0.9}Z" fill="url(#mt)"/>`;
+    const s = q('.stone'); s.className = `stone c-${st.shape}`; s.style.cssText = `width:${b.w * k}px;height:${b.h * k}px;top:${(cy + 1.1) * k}px;background-image:url(img/${st.shape}.webp)`;
+    q('.dim').innerHTML = `${SHAPES[st.shape].name}, <b>${label(st.shape, st.ct)}</b>`; q('.ct b').textContent = `${num(st.ct)} карата`.replace(/^(1) карата$/, '$1 карат').replace(/^(5|6|7|8|9|10) карата$/, '$1 карат'); r.value = cts.indexOf(st.ct); r.setAttribute('aria-valuetext', q('.ct b').textContent);
+    for (const b2 of el.querySelectorAll('[data-s]')) b2.setAttribute('aria-pressed', b2.dataset.s === st.shape);
+    q('.card').style.cssText = `width:${CARD * k}px;height:${30}px`; q('.cal').value = CARD * k; onchange?.({ ...st }); el.dataset.k = k;
+  }
+  r.oninput = () => { st.ct = cts[r.value]; draw(); }; q('.shapes').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { st.shape = b.dataset.s; draw(); } };
+  q('.cal').oninput = (e) => { const v = scale(+e.target.value); if (v) { k = v; localStorage.setItem(KEY, v); draw(); } }; addEventListener('resize', draw); draw(); return { set(o) { Object.assign(st, o); draw(); } };
+}
